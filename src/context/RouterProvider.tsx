@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useCallback } from 'react';
 import { RouterContext } from './RouterContext';
 import { RouterProviderProps } from '../types';
 import { isBrowser } from '../utils/ssrSafe';
+import { sortRoutesBySpecificity } from '../utils/matchPath';
 
 /**
  * RouterProvider component that provides routing context to child components
@@ -14,10 +15,12 @@ export function RouterProvider({
   scrollBehavior = 'smooth',
   onNavigate,
 }: RouterProviderProps) {
-  // Memoize context value to prevent unnecessary re-renders
+  // Memoize context value to prevent unnecessary re-renders.
+  // Routes are ordered most-specific-first here (once), so registration order
+  // no longer affects which pattern wins a match for any consumer hook.
   const contextValue = useMemo(
     () => ({
-      routes,
+      routes: sortRoutesBySpecificity(routes),
       initialPath,
       scrollBehavior,
       onNavigate,

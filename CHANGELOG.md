@@ -5,6 +5,35 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.0] - 2026-07-09
+
+### Added
+
+- `sortRoutesBySpecificity(routes)` - Orders routes most-specific-first so that
+  **registration order no longer determines which pattern wins a match**.
+  Static (literal) segments beat `:param` segments; more segments beat fewer;
+  ties preserve the original registration order (stable). `RouterProvider`
+  applies this once as routes enter the context, so `useParams`,
+  `useAllParams`, `useRouteMatch`, and `findMatchingRoute` all benefit. The
+  per-route `exact` flag is unaffected and still honored. Example:
+  `/blog/category/:cat` now always beats `/blog/:slug` for
+  `/blog/category/news`, regardless of the order the routes were registered in.
+
+### Changed
+
+- **`matchPath` now decodes captured params (minor behavior change).**
+  Previously `matchPath` returned raw regex-captured values (e.g. `%20`, `%2F`
+  left encoded); it now `decodeURIComponent`s each captured param, aligning it
+  with `parseParams` and inverting `buildPath`. Malformed percent-encoding
+  (e.g. a bare `%`) is tolerated — the raw value is kept rather than throwing.
+  Consumers that were manually decoding `matchPath` params should stop doing so.
+- `buildPath` now `encodeURIComponent`-encodes param values and replaces
+  **every** occurrence of each `:key` (previously only the first, un-encoded).
+  Replacement is boundary-safe, so `:id` no longer clobbers `:idx`.
+
+Encoding policy (documented in `docs/API.md`): params are **DECODED when
+extracted, ENCODED when built**.
+
 ## [1.1.0] - 2026-06-12
 
 ### Added

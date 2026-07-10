@@ -60,6 +60,7 @@ export {
   findMatchingRoute,
   buildPath,
   normalizePath,
+  sortRoutesBySpecificity,
 } from './utils/matchPath';
 
 export {
