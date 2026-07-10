@@ -128,7 +128,10 @@ export function findMatchingRoute(
  * Param values are `encodeURIComponent`-encoded (the inverse of matchPath's
  * decoding), and every occurrence of each `:key` is replaced — not just the
  * first. Replacement is boundary-safe: `:id` will not clobber `:idx` because a
- * segment/query/hash/end boundary must follow the key.
+ * word character (`[A-Za-z0-9_]`) may not immediately follow the key. Literal
+ * suffixes such as `.html`, `-`, or `.json` are therefore substituted
+ * correctly (e.g. `/file/:name.html`, `/:year-:month`, `/feed/:slug.json`),
+ * matching matchPath's own `:(\w+)` param tokenization.
  *
  * @param pattern - The route pattern
  * @param params - The parameters to substitute
@@ -138,9 +141,10 @@ export function buildPath(pattern: string, params: RouteParams): string {
   let path = pattern;
 
   Object.entries(params).forEach(([key, value]) => {
-    // Match `:key` only when followed by a path/query/hash boundary or the end
-    // of the string, so `:id` cannot match the `:id` prefix inside `:idx`.
-    const token = new RegExp(`:${key}(?=/|$|\\?|#)`, 'g');
+    // Match `:key` only when it is NOT immediately followed by another word
+    // character, so `:id` cannot match the `:id` prefix inside `:idx` while a
+    // literal suffix like `.html`, `-`, or `.json` is still substituted.
+    const token = new RegExp(`:${key}(?!\\w)`, 'g');
     path = path.replace(token, encodeURIComponent(String(value)));
   });
 

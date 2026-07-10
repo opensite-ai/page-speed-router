@@ -135,6 +135,30 @@ describe('buildPath', () => {
     expect(buildPath('/:slug?ref=:slug', { slug: 'x' })).toBe('/x?ref=x');
     expect(buildPath('/:slug#:slug', { slug: 'x' })).toBe('/x#x');
   });
+
+  it('substitutes a param followed by a literal file extension', () => {
+    expect(buildPath('/file/:name.html', { name: 'report' })).toBe(
+      '/file/report.html'
+    );
+  });
+
+  it('substitutes a param followed by a literal .json extension', () => {
+    expect(buildPath('/feed/:slug.json', { slug: 'posts' })).toBe(
+      '/feed/posts.json'
+    );
+  });
+
+  it('substitutes params separated by a literal hyphen', () => {
+    expect(buildPath('/:year-:month', { year: '2026', month: '07' })).toBe(
+      '/2026-07'
+    );
+  });
+
+  it('still protects :id from clobbering :idx before a literal suffix', () => {
+    expect(buildPath('/:id-:idx.html', { id: 'A', idx: 'B' })).toBe(
+      '/A-B.html'
+    );
+  });
 });
 
 describe('matchPath decode policy', () => {

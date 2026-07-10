@@ -543,11 +543,17 @@ const path = buildPath('/blog/:slug', { slug: 'world' });
 
 Param values are `encodeURIComponent`-encoded (the inverse of `matchPath`'s
 decoding), and **every** occurrence of each `:key` is replaced. Replacement is
-boundary-safe, so `:id` never clobbers `:idx`:
+boundary-safe: `:key` only matches when it is **not** immediately followed by
+another word character (`[A-Za-z0-9_]`), so `:id` never clobbers `:idx`. A
+literal suffix such as `.html`, `-`, or `.json` is still substituted — matching
+`matchPath`'s own `:(\w+)` param tokenization:
 
 ```tsx
 buildPath('/blog/:slug', { slug: 'hello world' }); // '/blog/hello%20world'
 buildPath('/:id/:idx', { id: 'A', idx: 'B' });     // '/A/B'
+buildPath('/file/:name.html', { name: 'report' }); // '/file/report.html'
+buildPath('/feed/:slug.json', { slug: 'posts' });  // '/feed/posts.json'
+buildPath('/:year-:month', { year: '2026', month: '07' }); // '/2026-07'
 ```
 
 ---
