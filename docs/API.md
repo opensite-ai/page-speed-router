@@ -506,6 +506,19 @@ const match = matchPath('/blog/hello', '/blog/:slug');
 // { isMatch: true, params: { slug: 'hello' }, path: '/blog/hello' }
 ```
 
+#### Encoding policy
+
+Params are **DECODED when extracted, ENCODED when built**. `matchPath`
+`decodeURIComponent`s captured param values (aligning it with `parseParams`
+and inverting `buildPath`). Malformed percent-encoding (e.g. a bare `%`) is
+tolerated — the raw captured value is kept rather than throwing.
+
+```tsx
+matchPath('/blog/hello%20world', '/blog/:slug').params.slug; // 'hello world'
+matchPath('/blog/a%2Fb', '/blog/:slug').params.slug;         // 'a/b'
+matchPath('/blog/100%', '/blog/:slug').params.slug;          // '100%' (kept raw)
+```
+
 ---
 
 ### `buildPath()`
@@ -526,6 +539,50 @@ function buildPath(
 ```tsx
 const path = buildPath('/blog/:slug', { slug: 'world' });
 // '/blog/world'
+```
+
+Param values are `encodeURIComponent`-encoded (the inverse of `matchPath`'s
+decoding), and **every** occurrence of each `:key` is replaced. Replacement is
+boundary-safe, so `:id` never clobbers `:idx`:
+
+```tsx
+buildPath('/blog/:slug', { slug: 'hello world' }); // '/blog/hello%20world'
+buildPath('/:id/:idx', { id: 'A', idx: 'B' });     // '/A/B'
+```
+
+---
+
+### `sortRoutesBySpecificity()`
+
+Order routes most-specific-first so that **registration order no longer
+matters for specificity**. `RouterProvider` applies this once as routes enter
+the context, so `useParams`, `useAllParams`, `useRouteMatch`, and
+`findMatchingRoute` all match against the ordered list. The per-route `exact`
+flag is unaffected and still honored.
+
+Specificity, in priority order:
+
+1. Static (literal) segments beat `:param` segments.
+2. More segments beat fewer segments.
+3. Ties preserve the original registration order (stable).
+
+#### Type Signature
+
+```tsx
+function sortRoutesBySpecificity(
+  routes: Route[]
+): Route[]
+```
+
+#### Example
+
+```tsx
+sortRoutesBySpecificity([
+  { path: '/blog/:slug' },
+  { path: '/blog/category/:cat' },
+]);
+// [{ path: '/blog/category/:cat' }, { path: '/blog/:slug' }]
+// so '/blog/category/news' resolves to the category route, not the slug route
 ```
 
 ---
