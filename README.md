@@ -188,6 +188,10 @@ const pathname = usePathname(); // '/blog/post-1'
 const params = useSearchParams();
 // URL: /products?category=electronics&sort=price
 // Returns: { category: 'electronics', sort: 'price' }
+
+const repeated = useSearchParams();
+// URL: /products?tag=news&tag=events&page=2
+// Returns: { tag: ['news', 'events'], page: '2' }
 ```
 
 ### `useHash()`
@@ -205,6 +209,9 @@ const updateParams = useUpdateSearchParams();
 
 // Add/update params
 updateParams({ page: '2', sort: 'date' });
+
+// Replace one key with repeated values (unrelated params are retained)
+updateParams({ tag: ['news', 'events'] });
 
 // Remove param
 updateParams({ category: null });

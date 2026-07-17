@@ -197,9 +197,12 @@ Extract route parameters. Requires RouterProvider with defined routes.
 #### Type Signature
 
 ```tsx
-function useParams(includeQuery?: boolean): RouteParams
+function useParams(): RouteParams
+function useParams(includeQuery: false): RouteParams
+function useParams(includeQuery: true): QueryParams
 
 type RouteParams = Record<string, string>
+type QueryParams = Record<string, string | string[]>
 ```
 
 #### Example
@@ -278,7 +281,9 @@ Returns query string parameters as an object.
 #### Type Signature
 
 ```tsx
-function useSearchParams(): Record<string, string>
+function useSearchParams(): QueryParams
+
+type QueryParams = Record<string, string | string[]>
 ```
 
 #### Example
@@ -297,6 +302,14 @@ function Filters() {
     </div>
   );
 }
+```
+
+Keys that occur once remain strings. Repeated keys retain their order as arrays:
+
+```tsx
+// URL: /products?tag=news&tag=events&page=2
+useSearchParams();
+// { tag: ['news', 'events'], page: '2' }
 ```
 
 ---
@@ -332,9 +345,18 @@ Update query parameters programmatically.
 
 ```tsx
 function useUpdateSearchParams(): (
-  params: Record<string, string | null>,
+  params: QueryParamInputs,
   replace?: boolean
 ) => void
+
+type QueryParamInput =
+  | string
+  | number
+  | boolean
+  | readonly (string | number | boolean)[]
+  | null
+  | undefined
+type QueryParamInputs = Record<string, QueryParamInput>
 ```
 
 #### Example
@@ -348,6 +370,11 @@ function SearchFilters() {
       {/* Add/update param */}
       <button onClick={() => updateParams({ page: '2' })}>
         Next Page
+      </button>
+
+      {/* Replace one key with repeated values; unrelated params remain */}
+      <button onClick={() => updateParams({ tag: ['news', 'events'] })}>
+        Show News + Events
       </button>
 
       {/* Remove param (set to null) */}
@@ -623,7 +650,7 @@ Parse a query string into an object.
 #### Type Signature
 
 ```tsx
-function parseQueryString(search: string): Record<string, string>
+function parseQueryString(search: string): QueryParams
 ```
 
 #### Example
@@ -631,6 +658,9 @@ function parseQueryString(search: string): Record<string, string>
 ```tsx
 const params = parseQueryString('?page=2&sort=date');
 // { page: '2', sort: 'date' }
+
+const repeated = parseQueryString('?tag=news&tag=events&page=2');
+// { tag: ['news', 'events'], page: '2' }
 ```
 
 ---
@@ -642,7 +672,7 @@ Serialize an object into a query string.
 #### Type Signature
 
 ```tsx
-function serializeParams(params: Record<string, any>): string
+function serializeParams(params: QueryParamInputs): string
 ```
 
 #### Example
@@ -650,6 +680,9 @@ function serializeParams(params: Record<string, any>): string
 ```tsx
 const queryString = serializeParams({ page: 2, sort: 'date' });
 // 'page=2&sort=date'
+
+const repeated = serializeParams({ tag: ['news', 'events'], page: 2 });
+// 'tag=news&tag=events&page=2'
 ```
 
 ---

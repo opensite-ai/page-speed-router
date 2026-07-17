@@ -1,6 +1,6 @@
 import { useContext, useMemo } from 'react';
 import { RouterContext } from '../context/RouterContext';
-import { RouteParams } from '../types';
+import { QueryParams, RouteParams } from '../types';
 import { useUrl } from './useUrl';
 import { matchPath } from '../utils/matchPath';
 import { parseQueryString, mergeParams } from '../utils/parseParams';
@@ -25,7 +25,13 @@ import { parseQueryString, mergeParams } from '../utils/parseParams';
  * }
  * ```
  */
-export function useParams(includeQuery: boolean = false): RouteParams {
+export function useParams(): RouteParams;
+export function useParams(includeQuery: false): RouteParams;
+export function useParams(includeQuery: true): QueryParams;
+export function useParams(includeQuery: boolean): RouteParams | QueryParams;
+export function useParams(
+  includeQuery: boolean = false
+): RouteParams | QueryParams {
   const context = useContext(RouterContext);
   const { pathname, search } = useUrl();
 
@@ -101,7 +107,7 @@ export function useParam(paramName: string): string | undefined {
  */
 export function useAllParams(): {
   routeParams: RouteParams;
-  queryParams: Record<string, string>;
+  queryParams: QueryParams;
 } {
   const context = useContext(RouterContext);
   const { pathname, search } = useUrl();

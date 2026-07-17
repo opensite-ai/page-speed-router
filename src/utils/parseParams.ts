@@ -1,4 +1,8 @@
-import { RouteParams } from '../types';
+import {
+  QueryParamInputs,
+  QueryParams,
+  RouteParams,
+} from '../types';
 
 /**
  * Parses route parameters from a pathname given a pattern
@@ -35,11 +39,13 @@ export function parseParams(pathname: string, pattern: string): RouteParams {
  * @param params - The parameters to serialize
  * @returns Query string (without leading ?)
  */
-export function serializeParams(params: Record<string, any>): string {
+export function serializeParams(params: QueryParamInputs): string {
   const searchParams = new URLSearchParams();
 
   Object.entries(params).forEach(([key, value]) => {
-    if (value !== null && value !== undefined) {
+    if (Array.isArray(value)) {
+      value.forEach(item => searchParams.append(key, String(item)));
+    } else if (value !== null && value !== undefined) {
       searchParams.append(key, String(value));
     }
   });
@@ -52,8 +58,8 @@ export function serializeParams(params: Record<string, any>): string {
  * @param search - The search string (with or without leading ?)
  * @returns Parsed parameters
  */
-export function parseQueryString(search: string): Record<string, string> {
-  const params: Record<string, string> = {};
+export function parseQueryString(search: string): QueryParams {
+  const params: QueryParams = {};
 
   // Remove leading ? if present
   const queryString = search.startsWith('?') ? search.slice(1) : search;
@@ -63,7 +69,14 @@ export function parseQueryString(search: string): Record<string, string> {
   const searchParams = new URLSearchParams(queryString);
 
   searchParams.forEach((value, key) => {
-    params[key] = value;
+    const current = params[key];
+    if (current === undefined) {
+      params[key] = value;
+    } else if (Array.isArray(current)) {
+      current.push(value);
+    } else {
+      params[key] = [current, value];
+    }
   });
 
   return params;
@@ -77,8 +90,8 @@ export function parseQueryString(search: string): Record<string, string> {
  */
 export function mergeParams(
   routeParams: RouteParams,
-  queryParams: Record<string, string>
-): RouteParams {
+  queryParams: QueryParams
+): QueryParams {
   return { ...routeParams, ...queryParams };
 }
 

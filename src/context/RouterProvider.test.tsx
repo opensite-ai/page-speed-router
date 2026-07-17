@@ -36,4 +36,21 @@ describe('RouterProvider specificity ordering', () => {
       expect(result.current).toEqual({ cat: 'news' });
     }
   );
+
+  it('merges repeated query values without changing scalar route params', () => {
+    (window.location as any).search = '?tag=openings&tag=summer&page=2';
+    const wrapper = ({ children }: { children: React.ReactNode }) => (
+      <RouterProvider routes={[{ path: '/blog/category/:cat' }]}>
+        {children}
+      </RouterProvider>
+    );
+
+    const { result } = renderHook(() => useParams(true), { wrapper });
+
+    expect(result.current).toEqual({
+      cat: 'news',
+      tag: ['openings', 'summer'],
+      page: '2',
+    });
+  });
 });

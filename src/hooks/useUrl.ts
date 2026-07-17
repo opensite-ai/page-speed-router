@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
-import { UrlState } from '../types';
+import { QueryParams, UrlState } from '../types';
 import { ssrSafe, isBrowser } from '../utils/ssrSafe';
+import { parseQueryString } from '../utils/parseParams';
 
 /**
  * Default URL state for SSR environments
@@ -112,18 +113,14 @@ export function usePathname(): string {
  *
  * @returns Parsed query parameters
  */
-export function useSearchParams(): Record<string, string> {
+export function useSearchParams(): QueryParams {
   const { search } = useUrl();
-  const params: Record<string, string> = {};
 
   if (isBrowser() && search) {
-    const searchParams = new URLSearchParams(search);
-    searchParams.forEach((value, key) => {
-      params[key] = value;
-    });
+    return parseQueryString(search);
   }
 
-  return params;
+  return {};
 }
 
 /**

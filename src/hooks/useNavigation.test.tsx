@@ -148,6 +148,51 @@ describe('useUpdateSearchParams', () => {
     );
   });
 
+  it('should preserve unrelated repeated parameters when merging updates', () => {
+    (window.location as any).search = '?tag=news&tag=events&category=food';
+    const { result } = renderHook(() => useUpdateSearchParams());
+
+    act(() => {
+      result.current({ page: 2 });
+    });
+
+    expect(window.history.pushState).toHaveBeenCalledWith(
+      null,
+      '',
+      '/products?tag=news&tag=events&category=food&page=2'
+    );
+  });
+
+  it('should replace a key with repeated values when given an array', () => {
+    (window.location as any).search = '?tag=legacy&category=food';
+    const { result } = renderHook(() => useUpdateSearchParams());
+
+    act(() => {
+      result.current({ tag: ['news', 'events'] });
+    });
+
+    expect(window.history.pushState).toHaveBeenCalledWith(
+      null,
+      '',
+      '/products?category=food&tag=news&tag=events'
+    );
+  });
+
+  it('should remove all values for an empty-array update', () => {
+    (window.location as any).search = '?tag=news&tag=events&category=food';
+    const { result } = renderHook(() => useUpdateSearchParams());
+
+    act(() => {
+      result.current({ tag: [] });
+    });
+
+    expect(window.history.pushState).toHaveBeenCalledWith(
+      null,
+      '',
+      '/products?category=food'
+    );
+  });
+
   it('should remove query parameters when value is null', () => {
     const { result } = renderHook(() => useUpdateSearchParams());
 

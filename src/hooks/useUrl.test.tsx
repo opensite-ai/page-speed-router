@@ -86,6 +86,19 @@ describe('useSearchParams', () => {
     });
   });
 
+  it('should preserve repeated query parameters as arrays', () => {
+    if (typeof window !== 'undefined') {
+      (window.location as any).search = '?tag=news&tag=events&page=2';
+    }
+
+    const { result } = renderHook(() => useSearchParams());
+
+    expect(result.current).toEqual({
+      tag: ['news', 'events'],
+      page: '2',
+    });
+  });
+
   it('should return empty object for no query params', () => {
     if (typeof window !== 'undefined') {
       (window.location as any).search = '';

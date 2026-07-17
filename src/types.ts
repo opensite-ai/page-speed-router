@@ -39,6 +39,24 @@ export interface GoBackAPI {
 
 export type RouteParams = Record<string, string>;
 
+/** A parsed query value: scalar for one occurrence, array for repeated keys. */
+export type QueryParamValue = string | string[];
+
+/** Parsed query parameters with backwards-compatible scalar single values. */
+export type QueryParams = Record<string, QueryParamValue>;
+
+/** Values accepted when serializing or updating query parameters. */
+export type QueryParamInput =
+  | string
+  | number
+  | boolean
+  | readonly (string | number | boolean)[]
+  | null
+  | undefined;
+
+/** Query parameter updates keyed by their exact wire name. */
+export type QueryParamInputs = Record<string, QueryParamInput>;
+
 export interface Route {
   path: string;
   exact?: boolean;

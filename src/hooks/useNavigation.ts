@@ -1,5 +1,9 @@
 import { useCallback, useContext } from 'react';
-import { NavigationAPI, NavigateOptions } from '../types';
+import {
+  NavigationAPI,
+  NavigateOptions,
+  QueryParamInputs,
+} from '../types';
 import { scrollToAnchor, scrollToTop } from '../utils/scrollToAnchor';
 import { isBrowser } from '../utils/ssrSafe';
 import { RouterContext } from '../context/RouterContext';
@@ -148,17 +152,20 @@ export function useUpdateSearchParams() {
   const { navigateTo } = useNavigation();
 
   return useCallback(
-    (params: Record<string, string | null>, replace = false) => {
+    (params: QueryParamInputs, replace = false) => {
       if (!isBrowser()) return;
 
       const currentParams = new URLSearchParams(window.location.search);
 
       // Update or remove params
       Object.entries(params).forEach(([key, value]) => {
-        if (value === null) {
+        if (value === null || value === undefined) {
           currentParams.delete(key);
+        } else if (Array.isArray(value)) {
+          currentParams.delete(key);
+          value.forEach(item => currentParams.append(key, String(item)));
         } else {
-          currentParams.set(key, value);
+          currentParams.set(key, String(value));
         }
       });
 
