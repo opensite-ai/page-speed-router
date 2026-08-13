@@ -4,7 +4,13 @@ import {
   NavigateOptions,
   QueryParamInputs,
 } from '../types';
-import { scrollToAnchor, scrollToTop } from '../utils/scrollToAnchor';
+import {
+  cancelPendingAnchorScroll,
+  scrollToAnchor,
+  scrollToAnchorWhenReady,
+  scrollToTop,
+} from '../utils/scrollToAnchor';
+import { parseNavigationTarget } from '../utils/parseNavigationTarget';
 import { isBrowser } from '../utils/ssrSafe';
 import { RouterContext } from '../context/RouterContext';
 
@@ -44,42 +50,58 @@ export function useNavigation(): NavigationAPI {
     (options: NavigateOptions | string) => {
       if (!isBrowser()) return;
 
+      // Any anchor still being waited on belongs to the PREVIOUS navigation.
+      // Left alive it wakes up after this one has already moved the URL, scrolls
+      // to its own (now stale) target and `replaceState`s that fragment back in:
+      // the reader clicks "Services", then "Contact" before the home blocks
+      // mount, and lands on Services at `/#services`. Kill it first — every
+      // branch below is a new destination, including the anchor-only one.
+      cancelPendingAnchorScroll();
+
       // Handle string shorthand
-      const navOptions: NavigateOptions =
+      const requested: NavigateOptions =
         typeof options === 'string' ? { path: options } : options;
 
+      // A `#fragment` inside `path` is an ANCHOR, not part of the path. Callers
+      // that pass an href through (notably @page-speed/pressable, which turns a
+      // same-page `href="#section"` into "/current/path#section") relied on this
+      // and got a pushState that moved the address bar without ever scrolling.
+      // An explicitly supplied `anchor` still wins over an embedded one.
+      const fromPath = parseNavigationTarget(requested.path ?? '');
+      const path = fromPath.path;
+      const anchor = requested.anchor ?? fromPath.anchor;
+
       const {
-        path,
-        anchor,
         replace = false,
         smooth = scrollBehavior === 'smooth',
         state,
-      } = navOptions;
+      } = requested;
 
       // Handle anchor-only navigation on same page
-      if (!path && anchor) {
-        scrollToAnchor(anchor, smooth);
+      if (!path) {
+        if (anchor) scrollToAnchor(anchor, smooth);
         return;
       }
 
       // Build full URL
-      let fullPath = path;
-      if (anchor) {
-        fullPath = `${path}#${anchor}`;
-      }
+      const fullPath = anchor ? `${path}#${anchor}` : path;
 
-      // Check if it's the same path (anchor navigation only)
       const currentPath = window.location.pathname;
+      const currentSearch = window.location.search;
       const currentHash = window.location.hash;
       const newHash = anchor ? `#${anchor}` : '';
+      // "Same document" covers both "/a" and "/a?q=1" while sitting on "/a?q=1",
+      // so a jump link built from the current href is recognised either way.
+      const samePath =
+        path === currentPath || path === `${currentPath}${currentSearch}`;
 
-      if (currentPath === path && currentHash !== newHash) {
-        // Same path, different anchor - just update hash and scroll
-        window.history[replace ? 'replaceState' : 'pushState'](
-          state || window.history.state,
-          '',
-          fullPath
-        );
+      if (samePath && (anchor || currentHash !== newHash)) {
+        // Same document, hash-only move: update the URL and scroll. No route
+        // actually changed, so no popstate is dispatched. Re-clicking the link
+        // that is already active replaces instead of stacking history entries.
+        const method =
+          !replace && currentHash !== newHash ? 'pushState' : 'replaceState';
+        window.history[method](state || window.history.state, '', fullPath);
 
         if (anchor) {
           scrollToAnchor(anchor, smooth);
@@ -107,8 +129,10 @@ export function useNavigation(): NavigationAPI {
 
       // Handle scrolling
       if (anchor) {
-        // Use setTimeout to ensure DOM is updated
-        setTimeout(() => scrollToAnchor(anchor, smooth), 0);
+        // The destination's markup renders after this tick (and may need a
+        // fetch), so wait for the target instead of firing a single setTimeout(0)
+        // that almost always missed.
+        scrollToAnchorWhenReady(anchor, smooth);
       } else if (currentPath !== path) {
         // Scroll to top on regular navigation (different page)
         scrollToTop(smooth);

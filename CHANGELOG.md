@@ -13,6 +13,61 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   for keys that occur once. Query serialization and `useUpdateSearchParams` accept arrays and
   emit repeated keys without dropping unrelated repeated parameters.
 
+## [1.2.2] - 2026-08-13
+
+### Fixed
+
+- **`navigateTo` now scrolls for jump links (platform-wide "anchor links change the
+  URL but never scroll" bug).** A `#fragment` inside `path` was treated as part of
+  the path, so `navigateTo('/blog/post#section')` — exactly what
+  `@page-speed/pressable` produces for a same-page `href="#section"` — pushed the
+  hash into the address bar, never scrolled, and then *scrolled to top* because
+  `'/blog/post#section' !== location.pathname`. The fragment is now split off and
+  handled as an anchor. An explicitly supplied `anchor` still wins over an embedded
+  one, and the "same document" test also matches `pathname + search`, so a jump link
+  built from the current href is recognised on a filtered/paginated URL.
+- Same-document hash moves no longer dispatch a synthetic `popstate` (no route
+  changed), and re-activating the hash that is already current uses `replaceState`
+  instead of stacking duplicate history entries.
+- Cross-page navigation to a URL with a fragment waits for the destination to render
+  instead of firing a single `setTimeout(..., 0)` that almost always ran before the
+  target existed.
+- **A pending anchor wait can no longer hijack a later navigation.** The poller lived
+  for up to 3s and was only stopped by the reader scrolling, so a second navigation
+  made while it waited left it running: it then found *its* target, scrolled there and
+  (via the `replaceState` inside `scrollToElement`) rewrote the fragment the newer
+  navigation had just pushed — click "Services", click "Contact" before the homepage
+  blocks mount, land on Services at `/#services`. Only one poller is pending at a time
+  now (newest wins), `navigateTo` cancels any pending one on every branch, and a
+  `popstate` / `routechange` after the poller starts cancels it too (browser
+  back/forward, or a second router driving history). A pending poller also bails
+  instead of throwing if the document goes away underneath it (page unload).
+
+### Added
+
+- `scrollToAnchorWhenReady(anchor, smooth?, offset?, timeoutMs?)` — scrolls to an
+  anchor that has not rendered yet, polling until it appears, the timeout elapses,
+  or the reader starts scrolling (whichever comes first). Returns a cancel function.
+- `useAnchorScroll(options?)` — mount once near the app root to handle **landing on a
+  deep link**. In a client-rendered app the browser's native anchor scroll runs
+  against an empty root on first paint and silently does nothing; this waits for the
+  target. Also handles `hashchange` (back/forward across hashes). It deliberately
+  ignores `routechange`, so it never double-scrolls app-initiated hash moves.
+- `parseNavigationTarget(target)` — the path/anchor split, exported for consumers
+  that need the same parsing.
+- `cancelPendingAnchorScroll()` — cancels the pending anchor wait. `navigateTo`,
+  `scrollToAnchor` and `scrollToAnchorWhenReady` call it themselves; exported for hosts
+  that drive `history` directly (a capture-phase link shim, a second router) and need
+  to take part in the same arbitration.
+
+### Changed
+
+- `scrollToAnchor` returns `boolean` (was `void`) reporting whether a target was
+  found, and percent-decodes the fragment before lookup. Purely additive for
+  existing callers.
+- `NavigateOptions.path` is now optional, matching the long-standing runtime
+  behavior of `navigateTo({ anchor })` (anchor-only, same page).
+
 ## [1.2.0] - 2026-07-09
 
 ### Added

@@ -21,6 +21,8 @@ export {
   useUpdateSearchParams,
 } from './hooks/useNavigation';
 
+export { useAnchorScroll } from './hooks/useAnchorScroll';
+
 export {
   useGoBack,
   useBack,
@@ -50,9 +52,13 @@ export { getDeviceType } from './analytics/getDeviceType';
 // Utilities
 export {
   scrollToAnchor,
+  scrollToAnchorWhenReady,
+  cancelPendingAnchorScroll,
   scrollToTop,
   getScrollPosition,
 } from './utils/scrollToAnchor';
+
+export { parseNavigationTarget } from './utils/parseNavigationTarget';
 
 export {
   matchPath,
@@ -83,6 +89,7 @@ export {
 export type {
   UrlState,
   NavigateOptions,
+  AnchorScrollOptions,
   NavigationAPI,
   GoBackOptions,
   GoBackAPI,

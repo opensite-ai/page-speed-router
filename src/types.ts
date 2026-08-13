@@ -14,11 +14,28 @@ export interface UrlState {
 }
 
 export interface NavigateOptions {
-  path: string;
+  /**
+   * Target path. May carry a query string and/or a `#fragment` — a fragment is
+   * split off and treated as `anchor` (an explicit `anchor` wins).
+   * Optional: `{ anchor }` alone scrolls within the current page.
+   */
+  path?: string;
   anchor?: string;
   replace?: boolean;
   smooth?: boolean;
   state?: any;
+}
+
+/** Options for `useAnchorScroll`. */
+export interface AnchorScrollOptions {
+  /** Set false to disable (e.g. behind a feature flag). Default `true`. */
+  enabled?: boolean;
+  /** Animate the scroll. Default `false` — a deep link should land, not glide. */
+  smooth?: boolean;
+  /** Offset from the top of the viewport, in pixels. */
+  offset?: number;
+  /** How long to wait for a target that has not rendered yet, in ms. */
+  timeoutMs?: number;
 }
 
 export interface NavigationAPI {
